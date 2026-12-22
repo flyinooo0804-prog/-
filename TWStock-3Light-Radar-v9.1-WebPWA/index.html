@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="三燈雷達" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon128.png" />
+  <title>三燈雷達 v9.1｜短線波段分流＋資金排行戰情室</title>
+  <link rel="stylesheet" href="warroom.css" />
+</head>
+<body class="simple-mode">
+  <header class="wr-header">
+    <div class="wr-container">
+      <div class="wr-top-row">
+        <div class="wr-brand">
+          <div class="wr-logo">⚡</div>
+          <div>
+            <div class="wr-title-row">
+              <h1 class="wr-title">三燈雷達戰情室</h1>
+              <span class="wr-pill">v9.1 短線波段分流＋資金排行版</span>
+            </div>
+            <p class="wr-sub pro-only">1,800 檔三燈掃描同步 → 分點行為指紋 → Walk-Forward ＋ 5,000x 蒙地卡羅 → MAE/MFE 回撤煞車 → 微台 Downside Beta 對沖</p>
+          </div>
+        </div>
+
+        <div class="wr-telemetry">
+          <div class="wr-chip-box">
+            <span class="text-muted">加權</span>
+            <strong id="hdr-taiex" class="mono">36,047.83</strong>
+            <span id="hdr-taiex-chg" class="mono text-down">--</span>
+          </div>
+          <div class="wr-chip-box pro-only">
+            <span class="text-amber">⚡</span>
+            <strong id="hdr-exec-ms" class="mono text-amber">0.00 ms</strong>
+          </div>
+          <div class="mode-switch">
+            <button id="btn-mode-weekday" type="button" class="mode-btn active">🟢 極簡看盤</button>
+            <button id="btn-mode-weekend" type="button" class="mode-btn">🔬 專業模式</button>
+          </div>
+          <button id="btn-color-mode" type="button" class="btn pro-only">台股紅漲綠跌</button>
+          <button id="btn-sync-all" type="button" class="btn btn-emerald">↻ 同步最新</button>
+        </div>
+      </div>
+
+      <div id="wr-tabs-bar" class="wr-tabs weekday-mode">
+        <button data-tab="tab-radar" type="button" class="tab-btn active">
+          <div>
+            <div class="tab-title">🎯 看盤挑股（短線 / 波段）</div>
+            <div class="tab-sub">3秒看紅綠燈・直接複製下單數字</div>
+          </div>
+          <span id="badge-radar-gate" class="tab-badge mono text-amber">同步中</span>
+        </button>
+        <button data-tab="tab-chip" data-weekend-only="1" type="button" class="tab-btn hidden">
+          <div>
+            <div class="tab-title">#2 分點指紋＆隔日沖反殺</div>
+            <div class="tab-sub">T+1回吐・VCP枯竭・CB防護</div>
+          </div>
+          <span id="badge-chip-score" class="tab-badge mono text-sky">--</span>
+        </button>
+        <button data-tab="tab-backtest" data-weekend-only="1" type="button" class="tab-btn hidden">
+          <div>
+            <div class="tab-title">#1 Walk-Forward 回測</div>
+            <div class="tab-sub">真實稅費滑價・5000x蒙地卡羅</div>
+          </div>
+          <span id="badge-bt-sharpe" class="tab-badge mono text-down">--</span>
+        </button>
+        <button data-tab="tab-mae" data-weekend-only="1" type="button" class="tab-btn hidden">
+          <div>
+            <div class="tab-title">#7 MAE/MFE＋凱利倉位</div>
+            <div class="tab-sub">回撤煞車・六級距精準張數</div>
+          </div>
+          <span id="badge-kelly-lots" class="tab-badge mono text-amber">--</span>
+        </button>
+        <button data-tab="tab-hedge" type="button" class="tab-btn">
+          <div>
+            <div class="tab-title">🛡️ 我的持股＆微台避險</div>
+            <div class="tab-sub">查看持股防守・對沖口數建議</div>
+          </div>
+          <span id="badge-hedge-tmf" class="tab-badge mono text-purple">--</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wr-main">
+    <div class="wr-container">
+      <!-- Top Plain-Language Daily Weather Strip -->
+      <div id="daily-cmd-banner" class="cmd-banner">
+        <div id="daily-cmd-text" class="cmd-banner-text">☀️ 今日盤勢計算中...</div>
+        <div class="flex-row">
+          <button id="btn-cmd-go-hedge" type="button" class="btn btn-purple btn-sm pro-only">前往 #8 對沖</button>
+          <button id="btn-cmd-toggle-lab" type="button" class="btn btn-sm">展開專業模式</button>
+        </div>
+      </div>
+      <div id="position-alert-banner" class="pos-alert-banner hidden">
+        <span id="position-alert-text" class="mono"></span>
+        <button id="btn-alert-go-hedge" type="button" class="btn btn-sm btn-amber">前往持股 →</button>
+      </div>
+
+      <!-- ==================== TAB 0: 極簡短線 / 波段看盤 ==================== -->
+      <section id="tab-radar" class="section">
+        <div class="grid-12">
+          <!-- Left: Horizon Switcher + Traffic-Light Ranked Stock List -->
+          <div class="col-5 panel">
+            <div id="horizon-switch" class="horizon-switch">
+              <button id="btn-horizon-swing" type="button" class="horizon-btn active swing" data-horizon="swing">
+                <strong>🌊 波段抱股 <span id="cnt-horizon-swing" class="hz-cnt">0</span></strong>
+                <span>1～4 週・大戶／月線拉回</span>
+              </button>
+              <button id="btn-horizon-short" type="button" class="horizon-btn short" data-horizon="short">
+                <strong>⚡ 短線快打 <span id="cnt-horizon-short" class="hz-cnt">0</span></strong>
+                <span>1～5 天・爆量／跳空／急殺</span>
+              </button>
+            </div>
+
+            <div id="wr-tier-bar" class="wr-tier-bar">
+              <button type="button" class="wr-tier-btn active" data-wr-tier="all">全部資金</button>
+              <button type="button" class="wr-tier-btn" data-wr-tier="large">🐋 ≥3億</button>
+              <button type="button" class="wr-tier-btn" data-wr-tier="standard">⚖️ ≥1.5億</button>
+              <button type="button" class="wr-tier-btn" data-wr-tier="active">⚡ 中小</button>
+            </div>
+
+            <div class="flex-between mb-2" style="font-size:12px;">
+              <label class="flex-row" style="cursor:pointer;gap:6px;">
+                <input id="filter-green-only" type="checkbox" />
+                <span>只顯示 <strong>🟢 可以買</strong></span>
+              </label>
+              <div class="flex-row" style="gap:8px;">
+                <label class="flex-row pro-only" style="font-size:11px;cursor:pointer;">
+                  <input id="filter-leader-only" type="checkbox" checked />
+                  <span>只看強勢股</span>
+                </label>
+                <span class="kbd-hint">↑/↓ 切換</span>
+              </div>
+            </div>
+
+            <!-- Pro-only granular playbook filter bar -->
+            <div id="playbook-filter-bar" class="pb-filter-bar pro-only">
+              <button type="button" class="pb-chip active" data-pb-filter="ALL">全部 (<span id="pb-cnt-all">0</span>)</button>
+              <button type="button" class="pb-chip pb-bo" data-pb-filter="BO">🔥剛起漲 (<span id="pb-cnt-bo">0</span>)</button>
+              <button type="button" class="pb-chip pb-pb" data-pb-filter="PB">🎯拉回買點 (<span id="pb-cnt-pb">0</span>)</button>
+              <button type="button" class="pb-chip pb-pead" data-pb-filter="PEAD">🚀業績爆發 (<span id="pb-cnt-pead">0</span>)</button>
+              <button type="button" class="pb-chip pb-mr" data-pb-filter="MR">🛡️超跌撿便宜 (<span id="pb-cnt-mr">0</span>)</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="wr-table">
+                <thead>
+                  <tr>
+                    <th>股票</th>
+                    <th>現在狀況</th>
+                    <th class="text-right">分數</th>
+                  </tr>
+                </thead>
+                <tbody id="sector-funnel-body"></tbody>
+              </table>
+            </div>
+
+            <div class="flex-between mt-2" style="font-size:11px;">
+              <span id="mr-regime-pill" class="wr-pill pro-only">超跌模式待機中</span>
+              <button id="btn-run-full-pipeline" type="button" class="btn btn-sm btn-emerald" style="margin-left:auto;">↻ 掃描此資金層級</button>
+            </div>
+          </div>
+
+          <!-- Right: 1-Glance Beginner-Proof Action Card -->
+          <div id="quick-order-card" class="col-7 panel panel-amber">
+            <!-- Huge Color-Coded Verdict Banner -->
+            <div id="ps-verdict-banner" class="ps-banner">
+              <div>
+                <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
+                  <h2 id="qo-title" class="panel-title" style="font-size:17px;">2330 台積電</h2>
+                  <span id="qo-playbook-pill" class="wr-pill">🌊 波段・剛起漲</span>
+                </div>
+                <div id="qo-verdict-pill" class="ps-banner-title mt-2">🟢 可以買！</div>
+                <div id="qo-reason-txt" class="ps-banner-sub">大戶有在買、籌碼乾淨、價格合理</div>
+              </div>
+              <button id="btn-qo-deep" type="button" class="btn btn-sm btn-sky pro-only">看專業分點 →</button>
+            </div>
+
+            <!-- Compact 4-Pill Health Strip -->
+            <div class="ps-pill-strip">
+              <div id="ps-chk-big" class="ps-pill-item ok"><span id="ps-chk-big-txt">讀取中...</span></div>
+              <div id="ps-chk-dt" class="ps-pill-item ok"><span id="ps-chk-dt-txt">讀取中...</span></div>
+              <div id="ps-chk-price" class="ps-pill-item ok"><span id="ps-chk-price-txt">讀取中...</span></div>
+              <div id="ps-chk-risk" class="ps-pill-item ok"><span id="ps-chk-risk-txt">讀取中...</span></div>
+            </div>
+
+            <!-- Horizon-Specific Discipline Rule -->
+            <div id="qo-horizon-rule" class="horizon-rule-bar">
+              🌊 波段紀律：守月線／停損價，賺到目標先賣一半，剩餘拉到成本保本價抱波段。
+            </div>
+
+            <!-- Hidden legacy pills kept for backward compatibility -->
+            <div class="ps-mini-meta">
+              <span id="qo-tdcc-pill"></span>
+              <span id="qo-heat-pill"></span>
+              <span id="qo-vwap-pill"></span>
+              <span id="qo-branch-pill"></span>
+            </div>
+
+            <!-- 3 Huge Copy-Paste Order Numbers -->
+            <div class="zen-hero-grid mono">
+              <div class="zen-hero-box">
+                <div class="zen-hero-lbl">買在這個價</div>
+                <div id="qo-entry" class="zen-hero-val">--</div>
+                <div class="zen-hero-sub">照這個價格掛單</div>
+              </div>
+              <div class="zen-hero-box">
+                <div class="zen-hero-lbl">跌破這裡就跑</div>
+                <div id="qo-stop" class="zen-hero-val text-down">--</div>
+                <div class="zen-hero-sub">最多賠 <strong id="qo-maxloss" class="text-down">--</strong></div>
+              </div>
+              <div class="zen-hero-box">
+                <div class="zen-hero-lbl">建議買幾張</div>
+                <div id="qo-shares" class="zen-hero-val text-amber">--</div>
+                <div class="zen-hero-sub"><span id="qo-tp-lbl">賺到這先賣一半</span> <strong id="qo-tp2r" class="text-up">--</strong></div>
+              </div>
+            </div>
+
+            <!-- 2 Big Action Buttons -->
+            <div class="zen-actions">
+              <button id="btn-qo-copy" type="button" class="btn btn-amber btn-lg">📋 複製下單數字</button>
+              <button id="btn-qo-toggle-fill" type="button" class="btn btn-emerald btn-lg">✅ 我買好了（幫我盯盤）</button>
+            </div>
+
+            <!-- Expandable Fill Confirmation -->
+            <div id="qo-fill-drawer" class="qo-fill-drawer hidden">
+              <label for="qo-fill-price" style="font-size:11px;">你買在幾元</label>
+              <input id="qo-fill-price" type="number" step="0.05" class="input input-sm mono" style="width:92px;" />
+              <label for="qo-fill-lots" style="font-size:11px;">買了幾張</label>
+              <input id="qo-fill-lots" type="number" step="1" min="1" value="1" class="input input-sm mono" style="width:68px;" />
+              <button id="btn-qo-commit" type="button" class="btn btn-emerald btn-sm">確認記帳（自動盯停損＆保本）</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== COLLAPSIBLE ADVANCED DATA DRAWER (Hidden by default in Zen Mode) ==================== -->
+        <div class="adv-drawer-bar pro-only">
+          <div class="flex-row">
+            <button id="btn-toggle-adv-drawer" type="button" class="btn btn-sm">▶ 展開盤前詳細數據（美股夜盤・08:55 競價・5 日因子歸因）</button>
+            <span id="radar-bridge-pill" class="wr-pill ok">✓ 擴充已連線</span>
+          </div>
+          <button id="btn-live-preopen" type="button" class="btn btn-sky btn-sm">⚡ 抓即時 MIS 試撮</button>
+        </div>
+
+        <div id="radar-advanced-drawer" class="adv-drawer-body hidden">
+          <div class="panel panel-sky">
+            <strong id="radar-sync-title">正在讀取 TWStock-3Light-Radar 掃描池、持股與記分板...</strong>
+            <p id="radar-bridge-desc" class="wr-sub mt-2">與側邊欄共用 chrome.storage.local，即時串接背景市場體制、美股領先指標與 5 日記分板。</p>
+          </div>
+
+          <div class="grid-12">
+            <!-- 08:20 Overnight Defense Gate -->
+            <div class="col-5 panel">
+              <div class="panel-head">
+                <h2 class="panel-title">🌙 08:20 美股夜盤防禦閘門</h2>
+                <span id="overnight-gate-badge" class="wr-pill warn">--</span>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-lbl">費城半導體 SOX (%)</label>
+                  <input id="us-sox" type="number" step="0.1" value="-2.3" class="input mono" />
+                </div>
+                <div>
+                  <label class="field-lbl">台指期夜盤 (%)</label>
+                  <input id="tw-night" type="number" step="0.1" value="-1.4" class="input mono" />
+                </div>
+                <div>
+                  <label class="field-lbl">台積電 ADR (%)</label>
+                  <input id="us-tsm" type="number" step="0.1" value="-1.9" class="input mono" />
+                </div>
+                <div>
+                  <label class="field-lbl">NVDA 漲跌幅 (%)</label>
+                  <input id="us-nvda" type="number" step="0.1" value="-2.6" class="input mono" />
+                </div>
+              </div>
+              <div class="grid-3 mt-2">
+                <button data-us-preset="bull" type="button" class="btn btn-sm">多頭噴出</button>
+                <button data-us-preset="flat" type="button" class="btn btn-sm">震盪中性</button>
+                <button data-us-preset="crash" type="button" class="btn btn-sm btn-rose">費半重挫防禦</button>
+              </div>
+              <div id="overnight-directive" class="sub-box mt-3">
+                <div id="overnight-dir-title" class="font-bold text-up">--</div>
+                <p id="overnight-dir-desc" class="wr-sub mt-2">--</p>
+                <button id="btn-apply-overnight-defense" type="button" class="btn btn-rose w-full mt-2">一鍵同步防禦（純度門檻→85 ＋ #8 啟動 75% 對沖）</button>
+              </div>
+            </div>
+
+            <!-- 08:55-08:59 Pre-Open Auction Detector -->
+            <div class="col-7 panel">
+              <div class="panel-head">
+                <h2 class="panel-title">⏱ 08:55～08:59 試撮最後 60 秒抽單／墊價偵測器</h2>
+                <span class="text-muted" style="font-size:11px;">支援 MIS 即時更新</span>
+              </div>
+              <div class="table-wrap">
+                <table class="wr-table mono">
+                  <thead>
+                    <tr>
+                      <th>候選標的</th>
+                      <th class="text-right">08:56 試撮%</th>
+                      <th class="text-right">08:58:45 試撮%</th>
+                      <th class="text-right">委買量變%</th>
+                      <th class="text-center">開盤指令判定</th>
+                    </tr>
+                  </thead>
+                  <tbody id="preopen-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5-Day Scorecard Factor Attribution -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">📊 5 日記分板：因子勝率動態歸因</h2>
+              <span id="factor-sample-lbl" class="text-muted" style="font-size:11px;">近 30 筆統計</span>
+            </div>
+            <div class="chart-box-sm">
+              <canvas id="chart-factor-attr"></canvas>
+            </div>
+            <div id="factor-style-tip" class="sub-box mt-2" style="font-size:11px;">--</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 1: #2 分點指紋＆隔日沖反殺 ==================== -->
+      <section id="tab-chip" class="section hidden">
+        <div class="grid-12">
+          <div class="col-4 panel">
+            <div class="panel-head">
+              <h2 class="panel-title">🎯 分點籌碼與行為指紋掃描</h2>
+              <span class="text-muted" style="font-size:11px;">模組 #2</span>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label class="field-lbl">預設示範／已同步標的</label>
+                <select id="chip-stock-select" class="input">
+                  <option value="2330">2330 台積電（金牌控盤）</option>
+                  <option value="3017">3017 奇鋐（隔日沖地雷）</option>
+                  <option value="2382">2382 廣達（地緣連買）</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-lbl">FinMind 即時抓分點</label>
+                <div class="flex-row">
+                  <input id="chip-custom-code" type="text" value="2330" class="input mono" style="flex:1;" />
+                  <button id="btn-fetch-finmind-chip" type="button" class="btn btn-sky btn-sm">抓取</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sub-box mt-3">
+              <div class="flex-between">
+                <strong style="font-size:11px;">匯入真實券商分點 CSV</strong>
+                <button id="btn-dl-chip-tpl" type="button" class="btn btn-sm">下載範本</button>
+              </div>
+              <input id="input-chip-csv" type="file" accept=".csv" class="input input-sm mt-2" />
+            </div>
+
+            <div class="mt-3">
+              <div class="flex-between">
+                <strong style="font-size:12px;">隔日沖黑名單庫</strong>
+                <span id="blacklist-count" class="mono text-muted" style="font-size:11px;">0 家</span>
+              </div>
+              <div id="blacklist-tags" class="tag-list mt-2"></div>
+              <div class="flex-row mt-2">
+                <input id="input-new-blacklist" type="text" class="input" style="flex:1;" placeholder="新增黑名單分點（如 兆豐-鹿港）" />
+                <button id="btn-add-blacklist" type="button" class="btn btn-sm">新增</button>
+              </div>
+            </div>
+
+            <div class="grid-2 mt-3">
+              <button id="btn-chip-to-bt" type="button" class="btn btn-sky">→ 送入 #1 回測</button>
+              <button id="btn-chip-to-kelly" type="button" class="btn btn-amber">→ 送入 #7 算張數</button>
+            </div>
+          </div>
+
+          <div class="col-8 section">
+            <div class="grid-4">
+              <div class="panel">
+                <div class="kpi-lbl">波段籌碼純度評分</div>
+                <div id="kpi-purity" class="kpi-val mono">--</div>
+                <div id="kpi-purity-verdict" class="kpi-sub">--</div>
+              </div>
+              <div class="panel">
+                <div class="kpi-lbl">隔日沖買超佔比</div>
+                <div id="kpi-dt-ratio" class="kpi-val mono">--%</div>
+                <div id="kpi-dt-verdict" class="kpi-sub">警戒線 ≥ 25%</div>
+              </div>
+              <div class="panel">
+                <div class="kpi-lbl">關鍵／地緣淨買</div>
+                <div id="kpi-key-net" class="kpi-val mono text-sky">--</div>
+                <div id="kpi-key-days" class="kpi-sub">--</div>
+              </div>
+              <div class="panel">
+                <div class="kpi-lbl">前 5 大分點集中度</div>
+                <div id="kpi-top5-conc" class="kpi-val mono">--%</div>
+                <div class="kpi-sub">淨買超 / 總量</div>
+              </div>
+            </div>
+
+            <div class="panel panel-sky">
+              <div class="panel-head">
+                <h3 class="panel-title">✨ 黑科技濾網：動態行為指紋 ＋ VCP 賣壓枯竭 ＋ CB 假軋空防護</h3>
+                <span id="vcp-status-badge" class="wr-pill ok">--</span>
+              </div>
+              <div class="grid-4">
+                <div>
+                  <label class="field-lbl">VCP 振幅壓縮比 (5D/20D)</label>
+                  <input id="chip-vcp-ratio" type="number" step="0.05" value="0.58" class="input mono" />
+                </div>
+                <div>
+                  <label class="field-lbl">拉回量縮比 (對20日 %)</label>
+                  <input id="chip-vol-dry" type="number" step="5" value="46" class="input mono" />
+                </div>
+                <div>
+                  <label class="field-lbl">TDCC 400張大戶週增減 (%)</label>
+                  <input id="chip-tdcc-diff" type="number" step="0.05" value="0.62" class="input mono" />
+                </div>
+                <div style="display:flex;align-items:flex-end;">
+                  <label class="sub-box flex-row w-full" style="cursor:pointer;">
+                    <input id="chip-cb-lock" type="checkbox" />
+                    <span style="font-size:11px;">CB 轉換期融券鎖單</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div id="chip-tactical-box" class="panel">
+              <div id="chip-tactical-title" class="font-bold">--</div>
+              <p id="chip-tactical-desc" class="wr-sub mt-2">--</p>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-5 panel">
+                <div class="panel-head"><h3 class="panel-title">買超結構拆解</h3></div>
+                <div class="chart-box"><canvas id="chart-chip-breakdown"></canvas></div>
+              </div>
+              <div class="col-7 panel">
+                <div class="panel-head">
+                  <h3 class="panel-title">分點進出與行為指紋明細</h3>
+                  <button id="btn-add-branch-row" type="button" class="btn btn-sm">+ 新增分點</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="wr-table mono">
+                    <thead>
+                      <tr>
+                        <th>券商分點</th>
+                        <th class="text-right">買(張)</th>
+                        <th class="text-right">賣(張)</th>
+                        <th class="text-right">淨買</th>
+                        <th class="text-right">T+1回吐</th>
+                        <th class="text-right">5日勝率</th>
+                        <th class="text-center">行為指紋</th>
+                      </tr>
+                    </thead>
+                    <tbody id="chip-table-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: #1 WALK-FORWARD 回測 ==================== -->
+      <section id="tab-backtest" class="section hidden">
+        <div class="grid-12">
+          <div class="col-4 panel">
+            <div class="panel-head">
+              <h2 class="panel-title">📈 Walk-Forward 回測參數</h2>
+              <span class="text-muted" style="font-size:11px;">模組 #1</span>
+            </div>
+            <div style="margin-bottom:8px;">
+              <label class="field-lbl">回測戰法引擎（v8.6 四戰法獨立驗證）</label>
+              <select id="bt-playbook" class="input">
+                <option value="BO">🔥 BO 右側動能突破（站上20MA＋純度）</option>
+                <option value="PB">🎯 PB 強勢回踩縮量承接（10~20MA＋量縮）</option>
+                <option value="PEAD">🚀 PEAD 跳空缺口不補（跳空≥2%＋量增）</option>
+                <option value="MR">🛡️ MR 急殺恐慌反轉（RSI≤32/乖離≤-6%＋1.5R）</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl">歷史數據集（內建校準基準 或 抓真實 3 年日線）</label>
+              <select id="bt-dataset" class="input">
+                <option value="2330">2330 權值多頭趨勢基準</option>
+                <option value="3017">3017 AI 散熱高波動基準</option>
+                <option value="2603">2603 景氣循環震盪基準</option>
+              </select>
+              <div class="flex-row mt-2">
+                <input id="bt-real-code" type="text" value="2330" class="input input-sm mono" style="flex:1;" placeholder="輸入代號抓真實日線" />
+                <button id="btn-fetch-real-bt" type="button" class="btn btn-sky btn-sm">抓 FinMind 真實 3 年日線</button>
+              </div>
+              <div id="bt-data-source-lbl" class="text-muted mt-2" style="font-size:10px;">目前回測資料：校準基準序列 (750日)</div>
+            </div>
+            <div class="grid-2 mt-2">
+              <div><label class="field-lbl">初始資金 (NT$)</label><input id="bt-capital" type="number" step="100000" value="3000000" class="input mono" /></div>
+              <div><label class="field-lbl">籌碼純度門檻 (≥)</label><input id="bt-purity-min" type="number" value="68" class="input mono" /></div>
+              <div><label class="field-lbl">隔日沖排除上限 (%)</label><input id="bt-dt-max" type="number" value="25" class="input mono" /></div>
+              <div><label class="field-lbl">最大持有天數</label><input id="bt-max-hold" type="number" value="18" class="input mono" /></div>
+              <div><label class="field-lbl">初始停損 (ATR)</label><input id="bt-stop-atr" type="number" step="0.1" value="1.5" class="input mono" /></div>
+              <div><label class="field-lbl">移動停利 (ATR)</label><input id="bt-trail-atr" type="number" step="0.1" value="2.4" class="input mono" /></div>
+            </div>
+            <div class="sub-box mt-3">
+              <strong style="font-size:11px;color:#6ee7b7;">台股真實摩擦成本（雙邊 0.1425%＋稅＋六級距滑價）</strong>
+              <div class="grid-3 mt-2">
+                <div><label class="field-lbl">手續費折數</label><input id="bt-fee-disc" type="number" step="0.02" value="0.28" class="input input-sm mono" /></div>
+                <div>
+                  <label class="field-lbl">證交稅率</label>
+                  <select id="bt-tax-rate" class="input input-sm mono">
+                    <option value="0.003">0.3% 現股</option>
+                    <option value="0.0015">0.15% 當沖</option>
+                    <option value="0.001">0.1% ETF</option>
+                  </select>
+                </div>
+                <div><label class="field-lbl">滑價 Ticks</label><input id="bt-slip-ticks" type="number" value="1" class="input input-sm mono" /></div>
+              </div>
+            </div>
+            <div class="grid-2 mt-3">
+              <button id="btn-run-backtest" type="button" class="btn btn-emerald">▶ 執行向量回測</button>
+              <button id="btn-bt-to-mae" type="button" class="btn btn-amber">→ 送入 #7 解剖</button>
+            </div>
+          </div>
+
+          <div class="col-8 section">
+            <div class="grid-6">
+              <div class="panel"><div class="kpi-lbl">扣稅淨報酬</div><div id="bt-kpi-ret" class="kpi-val mono" style="font-size:16px;">--%</div></div>
+              <div class="panel"><div class="kpi-lbl">勝率(筆數)</div><div id="bt-kpi-wr" class="kpi-val mono" style="font-size:15px;">--</div></div>
+              <div class="panel"><div class="kpi-lbl">獲利因子 PF</div><div id="bt-kpi-pf" class="kpi-val mono text-sky" style="font-size:16px;">--</div></div>
+              <div class="panel"><div class="kpi-lbl">Sharpe/Sortino</div><div id="bt-kpi-sharpe" class="kpi-val mono text-down" style="font-size:14px;">--</div></div>
+              <div class="panel"><div class="kpi-lbl">最大回撤 MDD</div><div id="bt-kpi-mdd" class="kpi-val mono text-down" style="font-size:16px;">--%</div></div>
+              <div class="panel"><div class="kpi-lbl">總摩擦成本</div><div id="bt-kpi-cost" class="kpi-val mono text-amber" style="font-size:14px;">--</div></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">Walk-Forward 防過擬合驗證（70% IS vs 30% OOS）</h3>
+                <span id="bt-wf-badge" class="wr-pill">--</span>
+              </div>
+              <div class="grid-3">
+                <div class="sub-box"><div class="kpi-lbl">樣本內 IS</div><div id="bt-is-stats" class="mono font-bold mt-2">--</div></div>
+                <div class="sub-box"><div class="kpi-lbl">樣本外 OOS</div><div id="bt-oos-stats" class="mono font-bold mt-2">--</div></div>
+                <div class="sub-box"><div class="kpi-lbl">穩定度 (OOS/IS)</div><div id="bt-wf-ratio" class="mono font-bold text-sky mt-2">--</div></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">策略稅後淨值曲線 vs 大盤基準</h3>
+                <span id="bt-expectancy-lbl" class="mono text-muted" style="font-size:11px;">單筆期望值: --</span>
+              </div>
+              <div class="chart-box"><canvas id="chart-bt-equity"></canvas></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">大盤三體制拆解（多頭 / 盤整 / 空頭）</h3></div>
+              <div class="table-wrap">
+                <table class="wr-table mono">
+                  <thead>
+                    <tr><th>大盤體制</th><th class="text-right">筆數</th><th class="text-right">勝率</th><th class="text-right">平均報酬</th><th class="text-right">PF</th><th class="text-right">淨損益</th></tr>
+                  </thead>
+                  <tbody id="bt-regime-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel panel-indigo">
+              <div class="panel-head">
+                <h3 class="panel-title">🎲 黑科技：5,000 次蒙地卡羅隨機重排連敗壓力測試</h3>
+                <span id="mc-ruin-badge" class="wr-pill">--</span>
+              </div>
+              <div class="grid-4">
+                <div class="sub-box"><div class="kpi-lbl">95% 最壞回撤</div><div id="mc-mdd-95" class="mono font-bold text-down mt-2">--%</div></div>
+                <div class="sub-box"><div class="kpi-lbl">95% 最長連虧</div><div id="mc-streak-95" class="mono font-bold text-amber mt-2">-- 筆</div></div>
+                <div class="sub-box"><div class="kpi-lbl">5% 最壞淨值</div><div id="mc-eq-05" class="mono font-bold mt-2">--</div></div>
+                <div class="sub-box"><div class="kpi-lbl">50% 中位淨值</div><div id="mc-eq-50" class="mono font-bold text-sky mt-2">--</div></div>
+              </div>
+              <div class="chart-box-sm mt-3"><canvas id="chart-mc-dist"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: #7 MAE/MFE＋動態凱利 ==================== -->
+      <section id="tab-mae" class="section hidden">
+        <div class="grid-12">
+          <div class="col-5 panel">
+            <div class="panel-head">
+              <h2 class="panel-title">⚖️ 動態半凱利＋回撤煞車＋六級距張數計算機</h2>
+              <span class="text-muted" style="font-size:11px;">模組 #7</span>
+            </div>
+            <div class="grid-2">
+              <div><label class="field-lbl">帳戶總淨值 (NT$)</label><input id="kelly-equity" type="number" step="100000" value="3000000" class="input mono" /></div>
+              <div><label class="field-lbl">單筆最大風險 (%)</label><input id="kelly-risk-pct" type="number" step="0.1" value="1.5" class="input mono" /></div>
+              <div><label class="field-lbl">進場價格 (NT$)</label><input id="kelly-entry" type="number" step="0.5" value="1065" class="input mono" /></div>
+              <div><label class="field-lbl">14 日 ATR (NT$)</label><input id="kelly-atr" type="number" step="0.5" value="28" class="input mono" /></div>
+              <div><label class="field-lbl">停損 ATR 倍數</label><input id="kelly-stop-mult" type="number" step="0.1" value="1.4" class="input mono" /></div>
+              <div>
+                <label class="field-lbl">凱利係數</label>
+                <select id="kelly-fraction" class="input">
+                  <option value="0.5">半凱利 (0.5x)</option>
+                  <option value="0.25">四分之一凱利 (0.25x)</option>
+                  <option value="1">全凱利 (1.0x)</option>
+                </select>
+              </div>
+              <div><label class="field-lbl">策略勝率 W (%)</label><input id="kelly-winrate" type="number" step="0.5" value="56" class="input mono" /></div>
+              <div><label class="field-lbl">平均賺賠比 R</label><input id="kelly-rr" type="number" step="0.05" value="1.85" class="input mono" /></div>
+            </div>
+
+            <div class="panel panel-amber mt-3" style="padding:10px;">
+              <div class="flex-between">
+                <strong style="font-size:11px;color:#fcd34d;">🛡 黑科技：淨值曲線回撤煞車</strong>
+                <span id="kelly-brake-badge" class="wr-pill ok">滿血 1.0x</span>
+              </div>
+              <div class="grid-2 mt-2">
+                <div><label class="field-lbl">歷史高點淨值 (NT$)</label><input id="kelly-peak-equity" type="number" step="100000" value="3000000" class="input input-sm mono" /></div>
+                <div><div class="field-lbl">目前高點回撤</div><div id="kelly-dd-display" class="mono font-bold text-down">0.00%</div></div>
+              </div>
+            </div>
+
+            <div class="sub-box mt-3">
+              <div class="flex-between">
+                <strong class="text-amber">建議精準下單部位</strong>
+                <span id="kelly-tick-badge" class="wr-pill mono">Tick: 5.0</span>
+              </div>
+              <div class="grid-2 mt-2">
+                <div><div class="kpi-lbl">建議下單股數</div><div id="kelly-out-shares" class="kpi-val mono">--</div></div>
+                <div><div class="kpi-lbl">六級距停損價</div><div id="kelly-out-stop" class="kpi-val mono text-down">--</div></div>
+              </div>
+              <div class="grid-3 mt-2">
+                <div><div class="kpi-lbl">投入資金</div><div id="kelly-out-cost" class="mono font-bold">--</div></div>
+                <div><div class="kpi-lbl">含稅費最大虧損</div><div id="kelly-out-maxloss" class="mono font-bold text-down">--</div></div>
+                <div><div class="kpi-lbl">凱利上限</div><div id="kelly-out-kpct" class="mono font-bold text-sky">--%</div></div>
+              </div>
+            </div>
+
+            <div class="sub-box mt-3">
+              <div class="flex-between">
+                <strong style="font-size:11px;">匯入真實券商對帳單 CSV</strong>
+                <button id="btn-dl-mae-tpl" type="button" class="btn btn-sm">下載範本</button>
+              </div>
+              <input id="input-mae-csv" type="file" accept=".csv" class="input input-sm mt-2" />
+              <div class="flex-between mt-2">
+                <span id="mae-source-lbl" class="text-muted" style="font-size:10px;">來源：回測樣本</span>
+                <button id="btn-apply-mae-stop" type="button" class="btn btn-sky btn-sm">套用 85% 科學停損</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-7 section">
+            <div class="grid-4">
+              <div class="panel"><div class="kpi-lbl">獲利單 85% MAE</div><div id="mae-kpi-stop" class="kpi-val mono text-sky" style="font-size:18px;">--</div></div>
+              <div class="panel"><div class="kpi-lbl">中位 MFE</div><div id="mae-kpi-mfe" class="kpi-val mono text-up" style="font-size:18px;">--</div></div>
+              <div class="panel"><div class="kpi-lbl">平均獲利回吐</div><div id="mae-kpi-giveback" class="kpi-val mono text-amber" style="font-size:18px;">--%</div></div>
+              <div class="panel"><div class="kpi-lbl">樣本期望值</div><div id="mae-kpi-ev" class="kpi-val mono" style="font-size:18px;">--%</div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">MAE（最大不利偏移 ATR）vs 實際損益(%) 散點解剖</h3></div>
+              <div class="chart-box"><canvas id="chart-mae-scatter"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">MFE（最大有利偏移 ATR）vs 實際損益(%) — 停利診斷</h3></div>
+              <div class="chart-box"><canvas id="chart-mfe-scatter"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: #8 微台/小台 BETA 對沖 ==================== -->
+      <section id="tab-hedge" class="section hidden">
+        <div class="panel panel-sky" style="margin-bottom:12px;">
+          <div class="flex-between" style="flex-wrap:wrap;gap:10px;">
+            <div class="flex-row" style="gap:8px;flex-wrap:wrap;">
+              <strong>💰 我的總資金：</strong>
+              <input id="quick-equity-wan" type="number" min="10" step="10" value="300" class="input input-sm mono" style="width:92px;" />
+              <span class="text-muted" style="font-size:12px;">萬元（改完自動重算建議張數與 6% 風控）</span>
+            </div>
+            <div class="flex-row" style="gap:8px;">
+              <button id="btn-web-export" type="button" class="btn btn-sm">📤 匯出備份</button>
+              <button id="btn-web-import" type="button" class="btn btn-sm">📥 匯入備份</button>
+              <input id="input-web-import" type="file" accept=".json,application/json" style="display:none;" />
+            </div>
+          </div>
+        </div>
+        <div class="grid-12">
+          <div class="col-5 panel">
+            <div class="panel-head">
+              <h2 class="panel-title">🛡 微台 (TMF)／小台 (MTX) 動態 Beta 對沖</h2>
+              <span class="text-muted" style="font-size:11px;">模組 #8</span>
+            </div>
+            <div class="grid-2">
+              <div><label class="field-lbl">加權／台指期點數</label><input id="hedge-index" type="number" step="10" value="36048" class="input mono font-bold" /></div>
+              <div><label class="field-lbl">期貨帳戶存入保證金</label><input id="hedge-deposit" type="number" step="50000" value="400000" class="input mono" /></div>
+            </div>
+
+            <div class="panel panel-purple mt-3" style="padding:10px;">
+              <div class="flex-between">
+                <strong style="font-size:11px;color:#e9d5ff;">⚡ Downside Beta ＋ 廣度背離</strong>
+                <label class="flex-row" style="font-size:11px;cursor:pointer;">
+                  <input id="hedge-downside-toggle" type="checkbox" checked />
+                  <span>Downside ×1.35</span>
+                </label>
+              </div>
+              <div class="flex-between mt-2" style="font-size:11px;">
+                <span class="text-muted">全市場上漲家數佔比</span>
+                <strong id="hedge-breadth-val" class="mono text-up">32%</strong>
+              </div>
+              <input id="hedge-breadth-slider" type="range" min="5" max="95" value="32" class="w-full mt-2" />
+              <div id="hedge-breadth-alert" class="flex-between sub-box mt-2" style="border-color:rgba(244,63,94,0.4);">
+                <span style="font-size:11px;color:#fda4af;">⚠ 廣度 ≤ 35% 拉積盤警戒！</span>
+                <button id="btn-apply-breadth-defense" type="button" class="btn btn-rose btn-sm">一鍵 75% 防禦</button>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <div class="flex-between">
+                <strong style="font-size:12px;">目標對沖比例</strong>
+                <strong id="hedge-ratio-val" class="mono text-purple">50%</strong>
+              </div>
+              <input id="hedge-ratio-slider" type="range" min="0" max="100" step="5" value="50" class="w-full mt-2" />
+              <div class="grid-4 mt-2">
+                <button data-hedge-preset="0" type="button" class="btn btn-sm">多頭 0%</button>
+                <button data-hedge-preset="50" type="button" class="btn btn-sm btn-purple">震盪 50%</button>
+                <button data-hedge-preset="75" type="button" class="btn btn-sm">拉積 75%</button>
+                <button data-hedge-preset="100" type="button" class="btn btn-sm">空頭 100%</button>
+              </div>
+            </div>
+
+            <div class="sub-box mt-3">
+              <strong style="font-size:11px;color:#d8b4fe;">期交所保證金（2026/08/12 基準，可編輯）</strong>
+              <div class="grid-2 mt-2">
+                <div><label class="field-lbl">微台 TMF 原始 (10元/點)</label><input id="margin-tmf-init" type="number" value="35050" class="input input-sm mono" /></div>
+                <div><label class="field-lbl">微台 TMF 維持</label><input id="margin-tmf-maint" type="number" value="26900" class="input input-sm mono" /></div>
+                <div><label class="field-lbl">小台 MTX 原始 (50元/點)</label><input id="margin-mtx-init" type="number" value="175250" class="input input-sm mono" /></div>
+                <div><label class="field-lbl">小台 MTX 維持</label><input id="margin-mtx-maint" type="number" value="134500" class="input input-sm mono" /></div>
+              </div>
+            </div>
+
+            <div class="sub-box mt-3">
+              <div class="grid-2">
+                <div><div class="kpi-lbl">純微台放空口數</div><div id="hedge-out-tmf" class="kpi-val mono">-- 口 TMF</div></div>
+                <div><div class="kpi-lbl">混合省手續費配比</div><div id="hedge-out-hybrid" class="mono font-bold text-sky mt-2">--</div></div>
+              </div>
+              <div class="grid-3 mt-2">
+                <div><div class="kpi-lbl">所需原始保證金</div><div id="hedge-out-init" class="mono font-bold">--</div></div>
+                <div><div class="kpi-lbl">2.5x 安全水位</div><div id="hedge-out-safe" class="mono font-bold text-amber">--</div></div>
+                <div><div class="kpi-lbl">空單追繳點</div><div id="hedge-out-call" class="mono font-bold text-up">--</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-7 section">
+            <div class="grid-4">
+              <div class="panel"><div class="kpi-lbl">持股總市值</div><div id="port-total-mv" class="kpi-val mono" style="font-size:16px;">--</div></div>
+              <div class="panel"><div class="kpi-lbl">加權 Beta</div><div id="port-weighted-beta" class="kpi-val mono text-sky" style="font-size:18px;">--</div></div>
+              <div class="panel"><div class="kpi-lbl">Beta 等效曝險</div><div id="port-beta-exp" class="kpi-val mono text-amber" style="font-size:16px;">--</div></div>
+              <div class="panel"><div class="kpi-lbl">對沖後殘餘 Beta</div><div id="port-net-beta" class="kpi-val mono text-down" style="font-size:18px;">--</div></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">目前台股持股組合（自動同步側邊欄防守持股）</h3>
+                <button id="btn-add-holding" type="button" class="btn btn-purple btn-sm">+ 新增持股</button>
+              </div>
+              <div class="table-wrap">
+                <table class="wr-table mono">
+                  <thead>
+                    <tr><th>代號</th><th>名稱</th><th class="text-right">張數</th><th class="text-right">現價</th><th class="text-right">Beta</th><th class="text-right">市值</th><th class="text-center">刪</th></tr>
+                  </thead>
+                  <tbody id="holdings-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">大盤極端衝擊壓力測試（未對沖 vs 微台對沖淨損益）</h3></div>
+              <div class="chart-box"><canvas id="chart-hedge-stress"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div id="toast-box"></div>
+  <script src="web-bridge.js"></script>
+  <script src="warroom.js"></script>
+</body>
+</html>

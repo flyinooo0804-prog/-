@@ -1,0 +1,31 @@
+三燈雷達 v9.1 手機／平板／電腦通吃網頁版（免費 3 分鐘上架教學）
+======================================================================
+
+本資料夾可以直接免費部署到 Cloudflare Pages，部署完成後你會拿到一個專屬網址
+（例如 https://twstock-3light-radar.pages.dev），以後用 iPhone、iPad、Android
+或電腦的 Chrome / Safari 點開網址就能直接用，完全免裝擴充、完全免費！
+
+【方式 A：免寫指令、拖曳或綁 GitHub（最推薦）】
+1. 打開 https://dash.cloudflare.com/ 註冊或登入免費帳號。
+2. 左側選單點「Workers & Pages」→「Create」→ 切換到「Pages」。
+3. 選「Connect to Git」（把本資料夾上傳到你的免費 GitHub 私人儲存庫）並選擇該儲存庫：
+   - Framework preset：選「None」
+   - Build command：留空
+   - Build output directory：填「.」（一個小數點）
+   - 點「Save and Deploy」，等約 30 秒就完成！
+   （※ 提示：使用 Connect to Git 或方式 B 的 wrangler 部署，Cloudflare 會自動啟用
+   functions/api/scan.js 免費雲端掃描引擎，直接抓證交所＋櫃買即時 1,800 檔！）
+
+【方式 B：電腦一行指令直接部署（30 秒搞定）】
+1. 在本資料夾打開終端機（命令提示字元 / PowerShell）。
+2. 輸入以下一行指令並照畫面登入 Cloudflare：
+   npx wrangler pages deploy . --project-name twstock-3light-radar
+3. 終端機出現 https://twstock-3light-radar.pages.dev 網址即完成！
+
+【手機／平板變成 App 圖示（加入主畫面）】
+- Android Chrome：打開你的專屬網址 → 點右上角「⋮」→「加到主畫面」→ 安裝。
+- iPhone / iPad Safari 或 Chrome：打開網址 → 點底部分享按鈕 →「加入主畫面」。
+
+【跨裝置同步持股與本金】
+- 在「🛡️ 我的持股＆微台避險」最上方直接填入你的「總資金（萬元）」即可精準計算張數。
+- 想把電腦的持股同步到手機，按「匯出備份」存成 JSON 傳到手機再按「匯入備份」即可。
